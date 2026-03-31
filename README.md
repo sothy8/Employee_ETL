@@ -70,6 +70,28 @@ docker compose up --build -d
 - **Database**: `employee_db`
 - **Table**: `employees` (2,764 rows)
 
+### MySQL Workbench (Recommended Settings)
+Use a **new connection profile** in MySQL Workbench with these exact values:
+
+- **Connection Method**: Standard TCP/IP
+- **Hostname**: `127.0.0.1`
+- **Port**: `3307`
+- **Username**: `etl_user`
+- **Password**: `etl_pass`
+- **Default Schema**: `employee_db`
+
+Notes:
+- Do not use Airflow credentials for MySQL. Airflow login (`admin/admin`) is only for the Airflow web UI.
+- If an old auto-saved Workbench profile fails, create a fresh one instead of reusing it.
+
+Quick validation query in Workbench:
+
+```sql
+USE employee_db;
+SELECT COUNT(*) AS total_rows FROM employees;
+SELECT * FROM employees LIMIT 10;
+```
+
 ---
 
 ## Data Schema
@@ -183,9 +205,34 @@ To customize credentials, edit `docker-compose.yml` and update all three locatio
 |-------|----------|
 | Port 8080/8501 already in use | Stop other projects or change ports in compose |
 | MySQL connection refused | Ensure MySQL container is healthy: `docker compose ps` |
+| MySQL Workbench says "Access denied" | Use MySQL user `etl_user` with port `3307`; do not use user `airflow` |
+| MySQL Workbench error `mgt.clearMarks is not a function` | This is a Workbench client UI bug. Restart Workbench, create a new connection profile, and update Workbench to latest version |
 | DAG not showing tasks | Reload Airflow UI (F5) or wait 30 seconds |
 | Streamlit shows "No data found" | Trigger DAG in Airflow UI first |
 | Deprecation warnings | Already fixed in current version ✅ |
+
+### macOS: Reset MySQL Workbench Local State (for `mgt.clearMarks`)
+
+If the error persists after restart and creating a new connection, reset Workbench local cache:
+
+```bash
+# 1) Quit MySQL Workbench first
+osascript -e 'quit app "MySQLWorkbench"'
+
+# 2) Backup Workbench data folder
+mv "$HOME/Library/Application Support/MySQL/Workbench" \
+  "$HOME/Library/Application Support/MySQL/Workbench.backup.$(date +%Y%m%d_%H%M%S)"
+
+# 3) Reopen Workbench (it will recreate fresh state files)
+open -a MySQLWorkbench
+```
+
+Then recreate the connection with:
+- Host: `127.0.0.1`
+- Port: `3307`
+- User: `etl_user`
+- Password: `etl_pass`
+- Default schema: `employee_db`
 
 ---
 
